@@ -34,6 +34,7 @@ tgbackman-legacy-relocate-media = "tgbackup.legacy_tree.media_relocator:main"
 tgbackman-legacy-backfill-metadata = "tgbackup.legacy_tree.backfill_metadata:main"
 tgbackman-media-dedupe = "tgbackup.media_dedupe:main"
 tgbackman-media-reorganize = "tgbackup.media_reorganize:main"
+tgbackman-voice = "tgbackman.voice:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

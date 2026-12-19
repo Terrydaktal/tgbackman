@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "scope": "private audio inventory, side-by-side transcript migration and bounded batch transcription",
+  "privacy": "Tests use disposable synthetic SQLite databases and synthetic file bytes. CLI reports aggregate counts, never transcripts, note paths, message coordinates or audio hashes.",
+  "profiles": {
+    "installed_linux_cli": {
+      "command": "uv run pytest -q tests/integration/test_voice.py tests/integration/test_voice_batch.py tests/integration/test_voice_migration.py",
+      "requires": ["installed tgbackman-voice entry point", "Linux flock", "SQLite FTS5", "temporary filesystem", "ffmpeg and ffprobe with fd support"],
+      "does_not_prove": ["the real archive is mounted and quiescent", "production media availability"]
+    }
+  },
+  "requirements": [
+    {
+      "id": "voice-inventory-audio-types",
+      "owner": "voice sidecar",
+      "behavior": "Inventory voice notes and tracks plus audio-only documents regardless of extension, accepting embedded cover art but not videos. Retain complete links across type changes, deduplicate inference and preserve the manifest on probe failures.",
+      "tests": ["tests/integration/test_voice.py::test_installed_inventory_recognizes_audio_by_stream_and_preserves_completed_links", "tests/integration/test_voice.py::test_document_probe_excludes_video_not_attached_art_and_aborts_on_timeout"]
+    },
+    {
+      "id": "voice-batch-bounded-long-audio",
+      "owner": "voice batch worker",
+      "behavior": "Bound audio sent per request, reject invalid original hashes and retain one correctly timed transcript per original file only after all chunks complete. Interrupted recordings must remain resumable.",
+      "tests": ["tests/integration/test_voice_batch.py::test_bounded_audio_preserves_original_hash_offsets_and_atomic_resume"]
+    },
+    {
+      "id": "voice-migration-payload-conservation",
+      "owner": "voice sidecar",
+      "behavior": "Preserve all computed payloads, FTS lookups, ASR profile, optional batch provenance and old manifest metadata in an owner-only sidecar. Do not mutate the old sidecar or either archive.",
+      "tests": ["tests/integration/test_voice_migration.py::test_installed_migration_preserves_payloads_and_relinks_only_verified_destination_audio", "tests/integration/test_voice_migration.py::test_migration_preserves_committed_transcripts_still_in_source_wal"]
+    },
+    {
+      "id": "voice-migration-content-only-association",
+      "owner": "voice sidecar",
+      "behavior": "Attach only active audio messages backed by freshly hashed regular files beneath the repaired media root. Match by transcript digest, not message coordinates or pathname, and also require any canonical digest to agree. Refuse unsafe symlinks, missing or changed data, and deleted or non-audio rows. Skip hashing existing paths when all their canonical digests rule out any transcript match; report these skips separately from checked disagreements.",
+      "tests": ["tests/integration/test_voice_migration.py::test_installed_migration_preserves_payloads_and_relinks_only_verified_destination_audio", "tests/integration/test_voice_migration.py::test_migration_preserves_transcripts_when_all_files_are_missing", "tests/integration/test_voice_migration.py::test_migration_relinks_large_transcribed_tracks_by_original_hash"]
+    },
+    {
+      "id": "voice-migration-publish-only-complete-database",
+      "owner": "voice sidecar",
+      "behavior": "Allow a valid empty archive, and preserve unlinked payloads when files are unavailable. Refuse an absent root, active source writer, existing output or SQLite companion. A database failure leaves neither a published index nor residual staged payloads.",
+      "tests": ["tests/integration/test_voice_migration.py::test_migration_empty_archives_and_unmounted_or_blocked_startup", "tests/integration/test_voice_migration.py::test_migration_invalid_source_rolls_back_and_publishes_no_partial_sidecar"]
+    },
+    {
+      "id": "voice-migration-indexed-summary",
+      "owner": "voice sidecar",
+      "behavior": "Count historical associations by indexed audio SHA lookup, rather than rescanning all completed destination messages for each source row.",
+      "tests": ["tests/integration/test_voice_migration.py::test_migration_summary_scales_with_audio_hash_lookups"]
+    }
+  ]
+}
